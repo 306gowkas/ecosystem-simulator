@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Forest Ecosystem Simulation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#EEF3EC;
+    --panel:#FFFFFF;
+    --panel-line:#DDE6DD;
+    --ink:#1D3324;
+    --muted:#5C7A68;
+    --accent:#C08A2E;
+    --accent-soft:#EFE0C4;
+    --danger:#B5533C;
+    --pine:#2E5B41;
+    --pine-light:#6E9C7C;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:'Inter',sans-serif;
+  }
+  .wrap{ max-width:1080px; margin:0 auto; padding:40px 22px 60px; }
+
+  header{ margin-bottom:26px; }
+  .eyebrow{
+    font-family:'JetBrains Mono',monospace;
+    font-size:11.5px;
+    letter-spacing:0.12em;
+    text-transform:uppercase;
+    color:var(--accent);
+    margin-bottom:8px;
+  }
+  h1{
+    font-family:'Fraunces',serif;
+    font-weight:700;
+    font-size:clamp(26px,3.6vw,38px);
+    margin:0 0 8px;
+  }
+  .subtitle{ color:var(--muted); max-width:600px; font-size:14.5px; line-height:1.55; }
+
+  .layout{
+    display:grid;
+    grid-template-columns:260px 1fr;
+    gap:22px;
+    margin-top:26px;
+  }
+  @media (max-width:840px){ .layout{ grid-template-columns:1fr; } }
+
+  .panel{
+    background:var(--panel);
+    border:1px solid var(--panel-line);
+    border-radius:12px;
+    padding:20px;
+  }
+  .panel h2{
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px;
+    letter-spacing:0.09em;
+    text-transform:uppercase;
+    color:var(--muted);
+    margin:0 0 16px;
+  }
+
+  /* ---------- Sliders ---------- */
+  .control{ margin-bottom:22px; }
+  .control-head{ display:flex; align-items:center; gap:8px; margin-bottom:8px; }
+  .control-head .icon{ flex-shrink:0; color:var(--pine); }
+  .control-head .name{ font-weight:600; font-size:13.5px; flex:1; }
+  .control-head .val{ font-family:'JetBrains Mono',monospace; color:var(--accent); font-size:13px; }
+  .control p.desc{ font-size:11.5px; color:var(--muted); margin:5px 0 0; line-height:1.4; }
+  input[type=range]{
+    -webkit-appearance:none; width:100%; height:4px; border-radius:2px;
+    background:var(--panel-line); outline:none;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none; width:15px; height:15px; border-radius:50%;
+    background:var(--accent); cursor:pointer; border:2px solid white; box-shadow:0 0 0 1px var(--panel-line);
+  }
+  input[type=range]::-moz-range-thumb{
+    width:15px; height:15px; border-radius:50%; background:var(--accent); cursor:pointer; border:2px solid white;
+  }
+
+  .buttons{ display:flex; gap:8px; margin-top:6px; }
+  button{
+    display:flex; align-items:center; justify-content:center; gap:6px;
+    font-family:'Inter',sans-serif; font-weight:600; font-size:13px;
+    padding:10px 14px; border-radius:8px; border:1px solid var(--panel-line);
+    background:var(--bg); color:var(--ink); cursor:pointer; flex:1;
+  }
+  button.primary{ background:var(--pine); color:white; border-color:var(--pine); }
+  button:hover{ filter:brightness(0.97); }
+
+  .year-readout{
+    font-family:'JetBrains Mono',monospace; font-size:12.5px; color:var(--muted);
+    margin-top:14px; padding-top:14px; border-top:1px solid var(--panel-line);
+  }
+  .year-readout b{ font-family:'Fraunces',serif; font-size:19px; color:var(--ink); }
+
+  /* ---------- Scene illustration ---------- */
+  .scene-panel{ padding:0; overflow:hidden; }
+  #scene{ display:block; width:100%; height:auto; }
+
+  /* ---------- Metric cards ---------- */
+  .metrics{
+    display:grid; grid-template-columns:repeat(5,1fr); gap:12px; margin-top:18px;
+  }
+  @media (max-width:840px){ .metrics{ grid-template-columns:repeat(2,1fr); } }
+  .metric-card{
+    background:var(--panel); border:1px solid var(--panel-line); border-radius:12px; padding:14px 14px 16px;
+  }
+  .metric-top{ display:flex; align-items:center; gap:8px; margin-bottom:10px; }
+  .metric-top .icon{ color:var(--pine); flex-shrink:0; }
+  .metric-name{ font-size:11.5px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:0.04em; }
+  .metric-num{ font-family:'Fraunces',serif; font-weight:700; font-size:21px; margin-bottom:6px; }
+  .metric-num small{ font-family:'Inter',sans-serif; font-weight:500; font-size:11px; color:var(--muted); }
+  .bar-back{ background:var(--bg); border-radius:5px; height:6px; overflow:hidden; margin-bottom:8px; }
+  .bar-fill{ height:100%; border-radius:5px; transition:width 0.4s; background:var(--pine); }
+  .metric-desc{ font-size:11px; color:var(--muted); line-height:1.4; }
+
+  /* ---------- Trend chart ---------- */
+  .chart-panel{ margin-top:18px; }
+  .chart-legend{ display:flex; gap:18px; margin-bottom:10px; }
+  .legend-item{ display:flex; align-items:center; gap:6px; font-size:12px; color:var(--muted); }
+  .legend-dot{ width:9px; height:9px; border-radius:50%; }
+  #trendChart{ width:100%; height:140px; display:block; }
+
+  /* ---------- Explanation ---------- */
+  .message-panel{ margin-top:18px; }
+  #message{ font-size:14.5px; line-height:1.6; }
+
+  footer{
+    margin-top:32px; padding-top:16px; border-top:1px solid var(--panel-line);
+    font-size:11.5px; color:var(--muted); line-height:1.6;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="eyebrow">Bioproject · Ecosystem Model</div>
+    <h1>Forest Ecosystem Simulation</h1>
+    <p class="subtitle">Adjust how the forest is used and watch how that single choice affects carbon dioxide, temperature, wildlife, and soil — variables that all feed back on each other.</p>
+  </header>
+
+  <div class="layout">
+    <!-- CONTROLS -->
+    <div class="panel">
+      <h2>Human Activity</h2>
+
+      <div class="control">
+        <div class="control-head">
+          <span class="icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20 L15 9 M13 7l4 4 3-3-4-4z"/></svg>
+          </span>
+          <span class="name">Deforestation Rate</span>
+          <span class="val" id="v-cut">3%/yr</span>
+        </div>
+        <input type="range" id="cutRate" min="0" max="10" step="1" value="3">
+        <p class="desc">Share of remaining forest cleared each year for logging or land use.</p>
+      </div>
+
+      <div class="control">
+        <div class="control-head">
+          <span class="icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21v-9M12 12C7 12 5 8 5 5c4 0 7 2 7 7zM12 12c5 0 7-4 7-7-4 0-7 2-7 7z"/></svg>
+          </span>
+          <span class="name">Reforestation Rate</span>
+          <span class="val" id="v-plant">1%/yr</span>
+        </div>
+        <input type="range" id="plantRate" min="0" max="10" step="1" value="1">
+        <p class="desc">Natural regrowth plus active tree-planting on cleared land.</p>
+      </div>
+
+      <div class="control">
+        <div class="control-head">
+          <span class="icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="10" width="16" height="10"/><rect x="7" y="4" width="3" height="6"/><rect x="13" y="2" width="3" height="8"/></svg>
+          </span>
+          <span class="name">Industrial Emissions</span>
+          <span class="val" id="v-ind">2.0</span>
+        </div>
+        <input type="range" id="indRate" min="0" max="5" step="0.5" value="2">
+        <p class="desc">CO₂ added each year from sources unrelated to this forest.</p>
+      </div>
+
+      <div class="buttons">
+        <button class="primary" id="playBtn">
+          <svg id="playIcon" width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="5,3 19,12 5,21"/></svg>
+          Run
+        </button>
+        <button id="resetBtn">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 1 2.6 6.3M3 12V6M3 12h6"/></svg>
+          Reset
+        </button>
+      </div>
+
+      <div class="year-readout">Year <b id="yearNum">0</b></div>
+    </div>
+
+    <!-- MAIN AREA -->
+    <div>
+      <div class="panel scene-panel">
+        <svg id="scene" viewBox="0 0 800 300" xmlns="http://www.w3.org/2000/svg"></svg>
+      </div>
+
+      <div class="metrics">
+        <div class="metric-card">
+          <div class="metric-top">
+            <span class="icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21v-9M12 12C7 12 5 8 5 5c4 0 7 2 7 7zM12 12c5 0 7-4 7-7-4 0-7 2-7 7z"/></svg></span>
+            <span class="metric-name">Forest Cover</span>
+          </div>
+          <div class="metric-num" id="m-trees">100<small>%</small></div>
+          <div class="bar-back"><div class="bar-fill" id="bar-trees" style="width:100%;"></div></div>
+          <div class="metric-desc">Share of original forest still standing.</div>
+        </div>
+
+        <div class="metric-card">
+          <div class="metric-top">
+            <span class="icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 15c1-3 3-4 5-4 1-2 3-3 5-2 2-3 6-2 6 2 0 3-2 5-5 5H6c-1 0-2-.5-2-1z"/><circle cx="9" cy="10" r="1" fill="currentColor" stroke="none"/></svg></span>
+            <span class="metric-name">Wildlife</span>
+          </div>
+          <div class="metric-num" id="m-animals">100<small>/100</small></div>
+          <div class="bar-back"><div class="bar-fill" id="bar-animals" style="width:100%;"></div></div>
+          <div class="metric-desc">Animal population supported by forest habitat.</div>
+        </div>
+
+        <div class="metric-card">
+          <div class="metric-top">
+            <span class="icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 18a4 4 0 0 1 0-8 5 5 0 0 1 9.6-1.5A4.5 4.5 0 0 1 18 18H6z"/></svg></span>
+            <span class="metric-name">CO₂ Level</span>
+          </div>
+          <div class="metric-num" id="m-co2">420<small>ppm</small></div>
+          <div class="bar-back"><div class="bar-fill" id="bar-co2" style="width:12%; background:var(--accent);"></div></div>
+          <div class="metric-desc">Carbon dioxide in the air; trees absorb it.</div>
+        </div>
+
+        <div class="metric-card">
+          <div class="metric-top">
+            <span class="icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10 14V4a2 2 0 1 1 4 0v10a4 4 0 1 1-4 0z"/></svg></span>
+            <span class="metric-name">Temperature</span>
+          </div>
+          <div class="metric-num" id="m-temp">+0.0<small>°C</small></div>
+          <div class="bar-back"><div class="bar-fill" id="bar-temp" style="width:2%; background:var(--danger);"></div></div>
+          <div class="metric-desc">Warming driven by rising CO₂ levels.</div>
+        </div>
+
+        <div class="metric-card">
+          <div class="metric-top">
+            <span class="icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 6h18M3 12h18M3 18h18"/></svg></span>
+            <span class="metric-name">Soil Health</span>
+          </div>
+          <div class="metric-num" id="m-soil">100<small>/100</small></div>
+          <div class="bar-back"><div class="bar-fill" id="bar-soil" style="width:100%; background:#8B6A3F;"></div></div>
+          <div class="metric-desc">Roots hold soil in place; bare land erodes.</div>
+        </div>
+      </div>
+
+      <div class="panel chart-panel">
+        <h2>Forest Cover &amp; CO₂ Over Time</h2>
+        <div class="chart-legend">
+          <span class="legend-item"><span class="legend-dot" style="background:var(--pine);"></span>Forest cover (%)</span>
+          <span class="legend-item"><span class="legend-dot" style="background:var(--accent);"></span>CO₂ (ppm, scaled)</span>
+        </div>
+        <canvas id="trendChart"></canvas>
+      </div>
+
+      <div class="panel message-panel">
+        <h2>What's Happening</h2>
+        <div id="message">Press "Run" to begin the simulation.</div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    Simplified teaching model for a school ecosystem project. Relationships are directional and illustrative of real feedback mechanisms (carbon absorption, habitat-driven population, erosion, climate sensitivity) — not a scientifically calibrated forecast.
+  </footer>
+
+</div>
+
+<script>
+/* =========================================================
+   STATE
+   Five tracked variables, all updated once per simulated year.
+   ========================================================= */
+const initial = { trees:100, animals:100, co2:420, temp:0, soil:100 };
+let state = {...initial};
+let year = 0;
+let running = false;
+let timer = null;
+let history = { trees:[100], co2:[420] };
+
+const $ = id => document.getElementById(id);
+const cutSlider = $('cutRate'), plantSlider = $('plantRate'), indSlider = $('indRate');
+
+function syncLabels(){
+  $('v-cut').textContent = cutSlider.value + '%/yr';
+  $('v-plant').textContent = plantSlider.value + '%/yr';
+  $('v-ind').textContent = parseFloat(indSlider.value).toFixed(1);
+}
+[cutSlider, plantSlider, indSlider].forEach(el => el.addEventListener('input', syncLabels));
+syncLabels();
+
+function clamp(v, lo, hi){ return Math.max(lo, Math.min(hi, v)); }
+
+/* ---------- One simulated year ---------- */
+function simulateOneYear(){
+  year++;
+  const cutRate = Number(cutSlider.value) / 100;
+  const plantRate = Number(plantSlider.value) / 100;
+  const industrial = Number(indSlider.value);
+
+  // Forest cover: cleared vs. regrown
+  const cutAmount = state.trees * cutRate;
+  const plantAmount = (100 - state.trees) * plantRate * 0.6;
+  const trees = clamp(state.trees - cutAmount + plantAmount, 0, 100);
+
+  // CO2: clearing/burning releases carbon, industry adds a flat amount,
+  // remaining forest absorbs carbon proportional to its size
+  const co2Delta = cutAmount * 0.35 + industrial * 0.6 - (trees / 100) * 2.2;
+  const co2 = clamp(state.co2 + co2Delta, 380, 750);
+
+  // Temperature drifts toward a target set by CO2 above baseline
+  const targetTemp = (co2 - 420) * 0.012;
+  const temp = state.temp + (targetTemp - state.temp) * 0.25;
+
+  // Wildlife tracks forest cover as habitat
+  const animals = clamp(state.animals + (trees - state.animals) * 0.22, 0, 100);
+
+  // Soil is stabilized by roots, eroded when land is bare
+  const soilDelta = (trees - state.soil) * 0.12 - (100 - trees) * 0.018;
+  const soil = clamp(state.soil + soilDelta, 0, 100);
+
+  state = { trees, animals, co2, temp, soil };
+  history.trees.push(trees);
+  history.co2.push(co2);
+  if (history.trees.length > 100) { history.trees.shift(); history.co2.shift(); }
+
+  updateMessage(cutRate, plantRate);
+  render();
+}
+
+function updateMessage(cutRate, plantRate){
+  const msg = $('message');
+  if (state.trees < 20) {
+    msg.textContent = "Forest cover is critical. Most habitat is gone, CO₂ is climbing because there isn't enough forest left to absorb it, and soil is eroding without root systems to hold it in place.";
+  } else if (cutRate > plantRate && state.trees < 60) {
+    msg.textContent = "Deforestation is outpacing replanting. As forest cover shrinks, less CO₂ gets absorbed, temperatures drift upward, wildlife habitat shrinks, and soil erosion increases.";
+  } else if (plantRate >= cutRate && state.trees > 80) {
+    msg.textContent = "Reforestation is keeping pace with clearing. Forest cover is stable, which supports wildlife, keeps CO₂ absorption steady, and protects soil from erosion.";
+  } else if (plantRate > cutRate) {
+    msg.textContent = "Replanting is outpacing clearing. Forest cover is recovering, which should gradually improve wildlife habitat, CO₂ absorption, and soil stability.";
+  } else {
+    msg.textContent = "Forest cover is roughly balanced between clearing and regrowth. Watch the metrics below for smaller shifts.";
+  }
+}
+
+/* =========================================================
+   SCENE ILLUSTRATION — rebuilt each year from state
+   ========================================================= */
+function treeShape(x, y, alive){
+  if (alive) {
+    return `
+      <rect x="${x-3}" y="${y+16}" width="6" height="12" fill="#7A5C3E"/>
+      <polygon points="${x},${y-24} ${x-18},${y+18} ${x+18},${y+18}" fill="#2E5B41"/>
+      <polygon points="${x},${y-10} ${x-13},${y+13} ${x+13},${y+13}" fill="#3F7A56"/>
+    `;
+  }
+  return `<rect x="${x-5}" y="${y+16}" width="10" height="8" fill="#8B7355"/>`;
+}
+function deerShape(x, y){
+  return `
+    <ellipse cx="${x}" cy="${y}" rx="12" ry="7" fill="#8B6A4A"/>
+    <circle cx="${x+12}" cy="${y-5}" r="5" fill="#8B6A4A"/>
+    <line x1="${x-7}" y1="${y+6}" x2="${x-7}" y2="${y+15}" stroke="#6B4E36" stroke-width="2.5"/>
+    <line x1="${x+5}" y1="${y+6}" x2="${x+5}" y2="${y+15}" stroke="#6B4E36" stroke-width="2.5"/>
+  `;
+}
+function factoryAndSmoke(co2Level){
+  const intensity = clamp((co2Level - 420) / 200, 0, 1);
+  const puffCount = Math.round(intensity * 6) + 1;
+  let puffs = '';
+  for (let i = 0; i < puffCount; i++) {
+    const px = 700 + (i % 2) * 9;
+    const py = 95 - i * 17;
+    const grey = Math.round(210 - intensity * 90);
+    puffs += `<circle cx="${px}" cy="${py}" r="${11 + i}" fill="rgb(${grey},${grey},${grey})" opacity="0.7"/>`;
+  }
+  return `
+    <rect x="662" y="155" width="86" height="65" fill="#A0A6AC"/>
+    <rect x="676" y="118" width="12" height="42" fill="#8B9096"/>
+    <rect x="704" y="102" width="12" height="58" fill="#8B9096"/>
+    ${puffs}
+  `;
+}
+function hexToRgb(hex){ const n = parseInt(hex.slice(1),16); return {r:(n>>16)&255,g:(n>>8)&255,b:n&255}; }
+function blend(hex1, hex2, amt){
+  const c1 = hexToRgb(hex1), c2 = hexToRgb(hex2);
+  const r = Math.round(c1.r + (c2.r-c1.r)*amt);
+  const g = Math.round(c1.g + (c2.g-c1.g)*amt);
+  const b = Math.round(c1.b + (c2.b-c1.b)*amt);
+  return `rgb(${r},${g},${b})`;
+}
+function renderScene(){
+  const svg = $('scene');
+  const skyClean = "#C9E0EA", skyDirty = "#BFB9A9";
+  const haze = clamp((state.co2 - 420) / 250, 0, 1);
+  const sky = blend(skyClean, skyDirty, haze);
+
+  const maxTrees = 14, maxAnimals = 5;
+  const treeCount = Math.round((state.trees/100) * maxTrees);
+  const animalCount = Math.round((state.animals/100) * maxAnimals);
+
+  let treesHtml = '';
+  for (let i = 0; i < maxTrees; i++) treesHtml += treeShape(40 + i*45, 215, i < treeCount);
+
+  let animalsHtml = '';
+  for (let i = 0; i < animalCount; i++) animalsHtml += deerShape(60 + i*130, 245);
+
+  svg.innerHTML = `
+    <rect x="0" y="0" width="800" height="300" fill="${sky}"/>
+    <circle cx="90" cy="65" r="34" fill="#E8C468"/>
+    <rect x="0" y="222" width="800" height="78" fill="${blend('#9CC58A','#B7A87E', clamp((100-state.soil)/100,0,1))}"/>
+    ${factoryAndSmoke(state.co2)}
+    ${treesHtml}
+    ${animalsHtml}
+  `;
+}
+
+/* ---------- Trend chart ---------- */
+function drawTrendChart(){
+  const cv = $('trendChart');
+  const ctx = cv.getContext('2d');
+  const ratio = window.devicePixelRatio || 1;
+  const w = cv.clientWidth, h = cv.clientHeight;
+  cv.width = w*ratio; cv.height = h*ratio;
+  ctx.setTransform(ratio,0,0,ratio,0,0);
+  ctx.clearRect(0,0,w,h);
+  if (history.trees.length < 2) return;
+
+  function drawLine(series, lo, hi, color){
+    ctx.beginPath();
+    series.forEach((v,i) => {
+      const x = (i/(series.length-1)) * w;
+      const y = h - ((v-lo)/(hi-lo)) * h*0.82 - h*0.09;
+      i===0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+    });
+    ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.stroke();
+  }
+  drawLine(history.trees, 0, 100, '#2E5B41');
+  drawLine(history.co2, 380, 750, '#C08A2E');
+}
+
+function render(){
+  $('yearNum').textContent = year;
+  renderScene();
+  drawTrendChart();
+
+  $('m-trees').innerHTML = Math.round(state.trees) + '<small>%</small>';
+  $('bar-trees').style.width = state.trees + '%';
+
+  $('m-animals').innerHTML = Math.round(state.animals) + '<small>/100</small>';
+  $('bar-animals').style.width = state.animals + '%';
+
+  $('m-co2').innerHTML = Math.round(state.co2) + '<small>ppm</small>';
+  $('bar-co2').style.width = clamp((state.co2-380)/(750-380)*100,0,100) + '%';
+
+  $('m-temp').innerHTML = (state.temp>=0?'+':'') + state.temp.toFixed(1) + '<small>°C</small>';
+  $('bar-temp').style.width = clamp(state.temp*20,0,100) + '%';
+
+  $('m-soil').innerHTML = Math.round(state.soil) + '<small>/100</small>';
+  $('bar-soil').style.width = state.soil + '%';
+}
+
+/* ---------- Controls ---------- */
+$('playBtn').addEventListener('click', function(){
+  running = !running;
+  $('playIcon').outerHTML = running
+    ? `<svg id="playIcon" width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="4" width="5" height="16"/><rect x="14" y="4" width="5" height="16"/></svg>`
+    : `<svg id="playIcon" width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="5,3 19,12 5,21"/></svg>`;
+  this.lastChild.textContent = running ? ' Pause' : ' Run';
+  if (running) { timer = setInterval(simulateOneYear, 700); } else { clearInterval(timer); }
+});
+
+$('resetBtn').addEventListener('click', function(){
+  running = false; clearInterval(timer);
+  $('playBtn').lastChild.textContent = ' Run';
+  $('playIcon').outerHTML = `<svg id="playIcon" width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="5,3 19,12 5,21"/></svg>`;
+  state = {...initial}; year = 0;
+  history = { trees:[100], co2:[420] };
+  $('message').textContent = 'Press "Run" to begin the simulation.';
+  render();
+});
+
+window.addEventListener('resize', render);
+render();
+</script>
+</body>
+</html>
